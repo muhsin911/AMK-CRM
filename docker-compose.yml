@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: amk
+      POSTGRES_USER: amk
+      POSTGRES_PASSWORD: amk
+    ports:
+      - "5432:5432"
+    volumes:
+      - amk-postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U amk -d amk"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+    environment:
+      AMK_ENVIRONMENT: ${AMK_ENVIRONMENT:-development}
+      AMK_DEBUG: ${AMK_DEBUG:-false}
+      AMK_DATABASE_URL: ${AMK_DOCKER_DATABASE_URL:-postgresql+psycopg://amk:amk@postgres:5432/amk}
+      AMK_API_PREFIX: ${AMK_API_PREFIX:-/api/v1}
+      AMK_JWT_SECRET_KEY: ${AMK_JWT_SECRET_KEY:-development-only-change-me-development-only}
+      AMK_JWT_ALGORITHM: ${AMK_JWT_ALGORITHM:-HS256}
+      AMK_JWT_ISSUER: ${AMK_JWT_ISSUER:-amk-api}
+      AMK_JWT_AUDIENCE: ${AMK_JWT_AUDIENCE:-amk-web}
+      AMK_ACCESS_TOKEN_EXPIRE_MINUTES: ${AMK_ACCESS_TOKEN_EXPIRE_MINUTES:-15}
+      AMK_REFRESH_TOKEN_EXPIRE_DAYS: ${AMK_REFRESH_TOKEN_EXPIRE_DAYS:-7}
+      AMK_SECURE_COOKIES: ${AMK_SECURE_COOKIES:-false}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  amk-postgres:
