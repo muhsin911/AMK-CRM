@@ -1,0 +1,38 @@
+#!/usr/bin/env -S uv run --script --no-project
+"""Reject commit messages that do not follow Conventional Commits."""
+
+import re
+import sys
+from pathlib import Path
+
+PATTERN = re.compile(
+    r"^(feat|fix|test|ci|build|perf|docs|chore|refactor|revert)(\([a-z0-9-]+\))?!?: [^ ].*$"
+)
+PAST_TENSE = {"Added", "Fixed", "Updated", "Removed", "Changed", "Implemented", "Created"}
+GIT_OWN = ("Merge ", "Revert ", "fixup! ", "squash! ")
+
+
+def check(subject: str) -> str | None:
+    if subject.startswith(GIT_OWN):
+        return None
+    if not PATTERN.match(subject):
+        return "use type(scope): summary, for example feat(contacts): add cursor pagination"
+    if len(subject) > 72:
+        return f"subject is {len(subject)} characters; keep it at 72 or fewer"
+    first_word = subject.split(": ", 1)[1].split()[0]
+    if first_word in PAST_TENSE:
+        return f"write the imperative form (add, fix), not {first_word}"
+    return None
+
+
+def main() -> int:
+    lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+    error = check(lines[0] if lines else "")
+    if error:
+        print(f"ERROR: bad commit message: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

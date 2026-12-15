@@ -1,0 +1,22 @@
+uv sync                                        # after switching branches or pulling
+docker compose up -d postgres                  # from branch 02
+uv run alembic upgrade head                    # from branch 09; tests need the tables
+uv run pytest                                  # all tests
+uv run pytest tests/test_company_api.py -x -vv # one file, stop at first failure
+uv run pytest -x --pdb                         # open the debugger where it fails
+uv run pytest --lf                             # rerun only what failed
+uv run uvicorn app.main:app --reload           # run the API, restart on change
+
+### 2.5 Docker commands
+
+The database works from branch 02. The `api` service works from branch 24.
+
+| Task | Command |
+|---|---|
+| Start the database | `docker compose up -d postgres` |
+| Check status (wait for "healthy") | `docker compose ps` |
+| Build and start the API | `docker compose up -d --build api` |
+| Follow API logs | `docker compose logs -f api` |
+| SQL shell | `docker compose exec postgres psql -U fieldline -d fieldline` |
+| Stop, keep data | `docker compose down` |
+| Stop and **delete all data** | `docker compose down -v` |
